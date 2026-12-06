@@ -2,7 +2,8 @@ Windows 11
 ==========
 
 This fork targets standard 64-bit CPython 3.14 and 3.15 with official PyTorch
-2.15 and TorchVision 0.29.2 wheels. Free-threaded Python is not covered.
+2.15.0 and TorchVision 0.29.2 wheels. The current local Windows build was
+verified with CPython 3.15.2.
 Use a virtual environment. Run these commands in PowerShell from this fork's
 checkout. Enable UTF-8 mode in every new terminal: HTRMoPo 0.6 reads its Unicode
 metadata using the interpreter's default encoding.
@@ -13,7 +14,6 @@ metadata using the interpreter's default encoding.
    py -3.15 -m venv .venv315
    .\.venv315\Scripts\python.exe -m pip install --upgrade pip
    .\.venv315\Scripts\python.exe -m pip install 'torch==2.15.0' 'torchvision==0.29.2' --index-url https://download.pytorch.org/whl/cpu
-   .\.venv315\Scripts\python.exe maintenance/python-compat/build_compatibility.py --sympy-only --output .local/python-compat-wheels
 
 For Python 3.14, replace ``-3.15`` with ``-3.14`` and use a separate environment.
 
@@ -45,10 +45,10 @@ before models are loaded.
 Python 3.15 native dependencies
 -------------------------------
 
-The previously built Windows Python 3.15 scikit-image 0.26.0, PyYAML 6.0.3 and
-Core ML parser wheels can be reused with this update. A Kraken wheel does not
-contain its dependencies. If these wheels are available, pass their directory
-as another ``--find-links`` argument when installing Kraken below.
+The local Windows bundle supplies the scikit-image 0.26.0 and Core ML parser
+wheels. PyYAML 6.0.4 has an official Windows x64 wheel for CPython 3.15 on
+PyPI. When installing from the source checkout with a local wheel directory,
+pass that directory to pip with ``--find-links``.
 
 For a source build of scikit-image, install Visual Studio Build Tools with the
 C++ workload, Windows SDK, and bundled LLVM/Clang tools. Clang is needed for its Pythran
@@ -73,18 +73,19 @@ source modifications are required.
        $env:CC = $previousCC
        $env:CXX = $previousCXX
    }
-   .\.venv315\Scripts\python.exe -m pip install --find-links .local/python-compat-wheels -c maintenance/dependency-constraints.txt -e '.[test,pdf]'
+   .\.venv315\Scripts\python.exe -m pip install -c maintenance/dependency-constraints.txt -e '.[test,pdf]'
    .\.venv315\Scripts\python.exe -m pip check
    .\.venv315\Scripts\kraken.exe --help
    .\.venv315\Scripts\ketos.exe --help
 
-Kraken 7.2 integration
+Kraken 7.3 integration
 ----------------------
 
-This fork includes Kraken 7.2's faster baseline vectorization and polygon
-extraction, image-border fixes, combined-model reading-order fix, and
-class-mapping and evaluation corrections. The default segmentation model is
-the same file shipped in the validated 7.1.1-fork6 build.
+Kraken 7.3 adds model-specific inference options, separate Arrow training
+shards based on XML splits, and fixes for PP-OCRv6, line geometry and reading
+order. This fork also keeps the forced-alignment calculation on the same
+device as its input. The bundled segmentation model is the same file as in
+the validated 7.1.1-fork6 build.
 
 For training, replace the removed ``--resize add`` and ``--resize both``
 values with ``union`` and ``new``. The legacy polygon extraction settings are
@@ -94,20 +95,17 @@ use the current extractor consistently for training and inference.
 Dependency versions
 -------------------
 
-The 2026-11-15 update refreshes the runtime, test, documentation and build
-libraries, including filelock 4.2.10, platformdirs 4.14.5, PyArrow 26.0.1 and
-pypdfium2 5.15.2. The update includes security fixes in OpenTelemetry API
-1.45.2 and Soup Sieve 4.1.1. Exact versions are recorded in
+The 2026-12-06 update includes lxml 6.2.1 for XML parsing, NumPy 2.5.5,
+FileLock 4.3.3 and PyYAML 6.0.4. Documentation uses Sphinx 9.2.0, MyST
+5.2.0 and Docutils 0.23.1. Exact versions are recorded in
 ``maintenance/dependency-constraints.txt``.
 
-SymPy 1.14.0+pylaia1 pairs with mpmath 1.4.1. Optional W&B 0.31.0+pylaia2
-pairs with cwevals 0.0.1b3. Their compatibility recipes preserve numerical
-code and native backends. Documentation now uses official Sphinx 9.2.0,
-Docutils 0.23 and official MyST 5.2.0. See
-``maintenance/python-compat/README.rst`` for compatibility recipes and licenses.
+The upstream SymPy 1.15.0rc3 release candidate pairs with mpmath 1.4.1,
+as specified by PyLaia 1.2.14. Optional W&B 0.31.3 uses cwevals 0.0.1b3
+and OpenTelemetry 1.46.1 with its matching 0.67b1 components.
 
 Use ``-c maintenance/dependency-constraints.txt`` to reproduce these versions,
-along with ``--find-links`` folders for the local compatibility wheels.
+along with ``--find-links`` folders for any locally supplied wheels.
 Existing transfer ZIPs retain their recorded dependency sets and are not
 changed by updating this source checkout. In particular, fork4 and earlier
 ZIP installers still target the historical PyTorch 2.14.1 runtime.
@@ -116,22 +114,22 @@ PyLaia compatibility
 --------------------
 
 Kraken does not depend on the PyLaia Python package. The supplied PyLaia
-``1.2.13+fork.20261115`` bundle uses the same official PyTorch 2.15.0 and
-TorchVision 0.29.2 CPU/CUDA 13.2 wheels. PyLaia 1.2.13 requires Python 3.15
+``1.2.14+fork.20261206`` bundle uses the same official PyTorch 2.15.0 and
+TorchVision 0.29.2 CPU/CUDA 13.2 wheels. PyLaia 1.2.14 requires Python 3.15
 and can share Kraken's Python 3.15 environment. The earlier 1.2.8 bundle still requires the older PyTorch runtime.
 
-Extract the complete 1.2.13 ZIP and install its wheel into the Kraken environment
+Extract the complete 1.2.14 ZIP and install its wheel into the Kraken environment
 after the official CPU or CUDA runtime has been installed above. Replace the
 bundle directory below with its actual location:
 
 .. code-block:: powershell
 
-   $pylaiaBundle = 'C:\path\PyLaia-1.2.13-fork.20261115-Windows-x64'
-   .\.venv315\Scripts\python.exe -m pip install --find-links "$pylaiaBundle\wheels\cp315" --find-links "$pylaiaBundle\compatibility" -c maintenance/dependency-constraints.txt "$pylaiaBundle\wheels\pylaia-1.2.13+fork.20261115-py3-none-any.whl[language-model]"
+   $pylaiaBundle = 'C:\path\PyLaia-1.2.14-fork.20261206-Windows-x64'
+   .\.venv315\Scripts\python.exe -m pip install --find-links "$pylaiaBundle\wheels\cp315" --find-links "$pylaiaBundle\compatibility" -c maintenance/dependency-constraints.txt "$pylaiaBundle\wheels\pylaia-1.2.14+fork.20261206-py3-none-any.whl[language-model]"
    .\.venv315\Scripts\python.exe -m pip check
 
 The language-model extra installs the supplied Flashlight/KenLM native wheels.
-For optional W&B support, use ``[language-model,wandb]`` instead. Its local W&B
+For optional W&B support, use ``[language-model,wandb]`` instead. Its W&B
 and cwevals wheels are in the bundle's compatibility directory. PyLaia and
 Kraken both retain Python cleanup of cuDNN dropout state before shutdown;
 the official Torch binding files are not modified.
@@ -165,7 +163,7 @@ Install this fork's PDF extra to include PDFium and its prebuilt Windows library
 
 .. code-block:: powershell
 
-   .\.venv315\Scripts\python.exe -m pip install --find-links .local/python-compat-wheels -c maintenance/dependency-constraints.txt -e '.[pdf]'
+   .\.venv315\Scripts\python.exe -m pip install -c maintenance/dependency-constraints.txt -e '.[pdf]'
 
 PDF pages are rendered at 300 dpi. No separate libvips installation is required.
 Image input works without this optional dependency.
@@ -192,6 +190,5 @@ entry point. Command-line training supports worker processes. In Python
 scripts using workers, place execution inside ``if __name__ == '__main__':``
 so Windows can spawn workers safely.
 
-Automatic Windows/Linux CI triggers remain paused. No CI run is started for
-the 2026-10-28 update. The manual workflow now installs official PyTorch wheels
-instead of building custom bindings; re-enabling CI requires a separate action.
+The Windows and Linux test-and-build workflow is configured for manual runs.
+It installs the official CPU PyTorch and TorchVision wheels.

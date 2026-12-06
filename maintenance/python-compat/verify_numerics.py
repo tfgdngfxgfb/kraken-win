@@ -1,4 +1,4 @@
-"""Check local SymPy/mpmath and optional cwevals without contacting a service."""
+"""Check SymPy/mpmath and optional cwevals without contacting a service."""
 
 import argparse
 import asyncio
@@ -19,7 +19,7 @@ def main():
     import torch
     from torch.fx.experimental.symbolic_shapes import ShapeEnv
 
-    assert importlib.metadata.version('sympy') == '1.14.0+pylaia1'
+    assert importlib.metadata.version('sympy') == '1.15.0rc3'
     assert importlib.metadata.version('mpmath') == '1.4.1'
     x = sp.Symbol('x')
     assert sp.simplify(sp.sin(x) ** 2 + sp.cos(x) ** 2) == 1
