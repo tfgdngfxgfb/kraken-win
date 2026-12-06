@@ -27,6 +27,7 @@ from kraken.models.ctc import CTCRecognitionInferenceMixin
 from kraken.tasks import (RecognitionTaskModel,
                           SegmentationTaskModel,
                           ForcedAlignmentTaskModel)
+from kraken.tasks.align import get_trellis
 
 thisfile = Path(__file__).resolve().parent
 resources = thisfile / 'resources'
@@ -358,6 +359,14 @@ class TestSegmentationTaskModel(unittest.TestCase):
         self.assertEqual(result.type, seg.type)
         self.assertEqual(result.lines, [])
         self.assertGreater(sum(len(v) for v in result.regions.values()), 0)
+
+
+def test_alignment_trellis_uses_emission_device():
+    emission = torch.zeros((4, 2), device='cpu')
+    labels = torch.tensor([1], device='cpu')
+    with torch.device('meta'):
+        trellis = get_trellis(emission, labels)
+    assert trellis.device == emission.device
 
 
 class TestForcedAlignmentTaskModel(unittest.TestCase):
