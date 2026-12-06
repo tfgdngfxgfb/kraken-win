@@ -151,23 +151,15 @@ def rotrain(ctx, **kwargs):
         params.pop('class_mapping', None)
 
     if class_mapping_from_ckpt:
-        if 'class_mapping' in params:
+        if 'class_mapping' in explicit and 'class_mapping' in params:
             raise click.UsageError('--class-mapping and --class-mapping-from-ckpt are mutually exclusive.')
         from kraken.models.convert import load_from_checkpoint
         try:
             module = load_from_checkpoint(class_mapping_from_ckpt)
-            data_config = module.hparams['data_config']
-            if params.get('level', 'baselines') == 'baselines':
-                cm = data_config.line_class_mapping
-            else:
-                cm = data_config.region_class_mapping
+            cm = module.net.user_metadata['class_mapping'][params.get('level', 'baselines')]
             params['class_mapping'] = dict(cm)
         except Exception as e:
-            raise click.UsageError(
-                f'Failed to extract class mapping from {class_mapping_from_ckpt}: {e}. '
-                'This usually happens when the checkpoint\'s serialized config references '
-                'training data paths that have moved or been deleted.'
-            )
+            raise click.UsageError(f'Failed to extract class mapping from {class_mapping_from_ckpt}: {e}')
 
     if sum(map(bool, [resume, load])) > 1:
         raise click.BadOptionUsage('load', 'load/resume options are mutually exclusive.')
@@ -265,6 +257,9 @@ def rotrain(ctx, **kwargs):
         else:
             trainer.fit(model, data_module)
 
+    if not checkpoint_callback.best_model_path or checkpoint_callback.best_model_score is None:
+        logger.warning('No checkpoint was saved during training; skipping conversion to weights file.')
+        return
     score = checkpoint_callback.best_model_score.item()
     weight_path = Path(checkpoint_callback.best_model_path).with_name(f'best_{score:.4f}.{m_config.weights_format}')
     opath = convert_models([checkpoint_callback.best_model_path], weight_path, weights_format=m_config.weights_format)
