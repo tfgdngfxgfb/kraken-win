@@ -1,4 +1,4 @@
-"""Integration checks for the private Sphinx/MyST/Docutils combination."""
+"""Integration checks for the Sphinx/MyST/Docutils stack."""
 
 import importlib.metadata
 import subprocess
@@ -50,9 +50,9 @@ def test_direct_myst_docutils_html():
     from docutils.core import publish_string
     from myst_parser.parsers.docutils_ import Parser
 
-    assert importlib.metadata.version('docutils') == '0.23'
+    assert importlib.metadata.version('docutils') == '0.23.1'
     assert importlib.metadata.version('Sphinx') == '9.2.0'
-    assert importlib.metadata.version('myst-parser') == '5.1.0+kraken2'
+    assert importlib.metadata.version('myst-parser') == '5.2.0'
     result = publish_string('# Direct Markdown\n\nA [link](https://example.invalid).\n',
                             parser=Parser(), writer='html5',
                             settings_overrides={'halt_level': 2}).decode('utf-8')
