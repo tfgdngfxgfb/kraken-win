@@ -2,6 +2,7 @@
 
 import copy
 import json
+import tempfile
 import warnings
 import unittest
 import weakref
@@ -65,8 +66,6 @@ class TestKrakenArrowCompilation(unittest.TestCase):
 
     def test_mapped_dataset_released_before_temporary_cleanup(self):
         """Mapped Arrow buffers must be released before Windows deletes the file."""
-        import tempfile
-
         mapped_tables = []
         temporary_directory = tempfile.TemporaryDirectory
         open_file = pa.ipc.open_file
